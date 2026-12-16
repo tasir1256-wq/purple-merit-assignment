@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --font-geist: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-inter: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-manrope: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-figtree: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-dmsans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-urbanist: "Urbanist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Colors pulled from the Figma file */
+  --color-ink: #18171d;
+  --color-text: #353241;
+  --color-muted: #5f5f69;
+  --color-placeholder: #6c6c77;
+  --color-faint: #8a8a96;
+  --color-ghost: #bebdc4;
+  --color-line: #e2e0e6;
+  --color-line-2: #e6e3de;
+  --color-line-3: #d8d5cf;
+  --color-divider: #f0eeeb;
+  --color-chip: #f1f0ec;
+  --color-sand: #f3f2f0;
+  --color-subtle: #f5f6f9;
+  --color-off: #fafaf8;
+  --color-disabled: #e5e5e8;
+  --color-disabled-text: #a6a6ad;
+  --color-danger: #db332e;
+  --color-danger-2: #e5484d;
+  --color-danger-text: #9c2226;
+  --color-brand: #592eff;
+  --color-warn-bg: #fff4e5;
+  --color-warn: #b06810;
+  --color-success: #2e9260;
+  --color-dark-2: #2e2d34;
+  --color-dark-text: #c8c7d0;
+
+  --shadow-card: 0 4px 12px 0 rgb(0 0 0 / 0.08);
+  --shadow-card-soft: 0 4px 16px 0 rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 8px 24px 0 rgb(0 0 0 / 0.16);
+  --shadow-pop-soft: 0 8px 24px 0 rgb(0 0 0 / 0.14);
+  --shadow-modal: 0 8px 24px 0 rgb(0 0 0 / 0.2);
+  --shadow-heavy: 0 8px 24px 0 rgb(0 0 0 / 0.25);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-geist);
+  color: var(--color-text);
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.anim-fade { animation: fade-in 160ms ease-out both; }
+.anim-pop { animation: pop-in 180ms ease-out both; }
+.anim-slide { animation: slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-toast { animation: toast-in 220ms ease-out both; }
+.anim-spin { animation: spin 0.8s linear infinite; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
