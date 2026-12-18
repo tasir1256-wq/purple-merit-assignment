@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Landing from '../Landing'
-import { cx } from '../../components/ui'
+import { cx } from '../../utils/cx'
 import DemoPanel from '../../components/DemoPanel'
 
 /**

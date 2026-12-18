@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Image as ImageIcon, Warning } from '@phosphor-icons/react'
-import { PrimaryButton } from '../../components/ui'
+import { PrimaryButton } from '../../components/Button/Button'
 
 const BOX = 376 // crop preview size
 const RING = 280 // crop circle diameter
@@ -19,18 +19,18 @@ export default function CropModal({ src, failed, onCancel, onRetry, onSave }: Pr
   const [img, setImg] = useState<HTMLImageElement | null>(null)
   const [zoom, setZoom] = useState(1)
   const [pos, setPos] = useState({ x: 0, y: 0 })
-  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  const dragStart = useRef<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null)
   const [dragging, setDragging] = useState(false)
 
   useEffect(() => {
     if (!src) return
-    const i = new Image()
-    i.onload = () => {
-      setImg(i)
+    const image = new Image()
+    image.onload = () => {
+      setImg(image)
       setZoom(1)
       setPos({ x: 0, y: 0 })
     }
-    i.src = src
+    image.src = src
   }, [src])
 
   useEffect(() => {
@@ -40,46 +40,47 @@ export default function CropModal({ src, failed, onCancel, onRetry, onSave }: Pr
   }, [onCancel])
 
   // image scaled to cover the preview box, then zoomed
-  const base = img ? Math.max(BOX / img.width, BOX / img.height) : 1
-  const w = img ? img.width * base * zoom : BOX
-  const h = img ? img.height * base * zoom : BOX
+  const coverScale = img ? Math.max(BOX / img.width, BOX / img.height) : 1
+  const width = img ? img.width * coverScale * zoom : BOX
+  const height = img ? img.height * coverScale * zoom : BOX
 
-  const clamp = useCallback(
-    (p: { x: number; y: number }, ww = w, hh = h) => {
-      // keep the crop circle fully covered by the image
-      const mx = Math.max(0, (ww - RING) / 2)
-      const my = Math.max(0, (hh - RING) / 2)
-      return { x: Math.min(mx, Math.max(-mx, p.x)), y: Math.min(my, Math.max(-my, p.y)) }
-    },
-    [w, h],
-  )
+  // keep the crop circle fully covered by the image
+  const clamp = (p: { x: number; y: number }, w = width, h = height) => {
+    const maxX = Math.max(0, (w - RING) / 2)
+    const maxY = Math.max(0, (h - RING) / 2)
+    return { x: Math.min(maxX, Math.max(-maxX, p.x)), y: Math.min(maxY, Math.max(-maxY, p.y)) }
+  }
 
-  const onDown = (e: PointerEvent) => {
+  const startDrag = (e: PointerEvent) => {
     ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
-    drag.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y }
+    dragStart.current = { pointerX: e.clientX, pointerY: e.clientY, x: pos.x, y: pos.y }
     setDragging(true)
   }
-  const onMove = (e: PointerEvent) => {
-    if (!drag.current) return
-    setPos(clamp({ x: drag.current.px + e.clientX - drag.current.x, y: drag.current.py + e.clientY - drag.current.y }))
+  const moveDrag = (e: PointerEvent) => {
+    const start = dragStart.current
+    if (!start) return
+    setPos(clamp({ x: start.x + e.clientX - start.pointerX, y: start.y + e.clientY - start.pointerY }))
+  }
+  const endDrag = () => {
+    dragStart.current = null
+    setDragging(false)
   }
 
-  const changeZoom = (z: number) => {
-    setZoom(z)
-    if (img) setPos((p) => clamp(p, img.width * base * z, img.height * base * z))
+  const changeZoom = (next: number) => {
+    setZoom(next)
+    if (img) setPos((p) => clamp(p, img.width * coverScale * next, img.height * coverScale * next))
   }
 
   const save = () => {
     if (!img) return
-    const c = document.createElement('canvas')
-    c.width = c.height = OUT
-    const ctx = c.getContext('2d')!
-    const scale = base * zoom // preview px per source px
-    // crop circle's top-left in image-space
-    const cx = (w / 2 - pos.x - RING / 2) / scale
-    const cy = (h / 2 - pos.y - RING / 2) / scale
-    ctx.drawImage(img, cx, cy, RING / scale, RING / scale, 0, 0, OUT, OUT)
-    onSave(c.toDataURL('image/jpeg', 0.9))
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = OUT
+    const scale = coverScale * zoom // preview px per source px
+    // crop circle's top-left in image space
+    const sx = (width / 2 - pos.x - RING / 2) / scale
+    const sy = (height / 2 - pos.y - RING / 2) / scale
+    canvas.getContext('2d')!.drawImage(img, sx, sy, RING / scale, RING / scale, 0, 0, OUT, OUT)
+    onSave(canvas.toDataURL('image/jpeg', 0.9))
   }
 
   return (
@@ -105,10 +106,10 @@ export default function CropModal({ src, failed, onCancel, onRetry, onSave }: Pr
             <div
               className="relative size-[376px] max-w-full touch-none overflow-hidden rounded-xl bg-chip select-none"
               style={{ cursor: dragging ? 'grabbing' : 'grab' }}
-              onPointerDown={onDown}
-              onPointerMove={onMove}
-              onPointerUp={() => ((drag.current = null), setDragging(false))}
-              onPointerCancel={() => ((drag.current = null), setDragging(false))}
+              onPointerDown={startDrag}
+              onPointerMove={moveDrag}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
             >
               {src && (
                 <img
@@ -116,7 +117,7 @@ export default function CropModal({ src, failed, onCancel, onRetry, onSave }: Pr
                   alt="Photo to crop"
                   draggable={false}
                   className="pointer-events-none absolute top-1/2 left-1/2 max-w-none"
-                  style={{ width: w, height: h, transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))` }}
+                  style={{ width, height, transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))` }}
                 />
               )}
               <div

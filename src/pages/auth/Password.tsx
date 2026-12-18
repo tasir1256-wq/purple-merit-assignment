@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthCard } from './AuthLayout'
-import { BackButton, FieldError, Heading, IdentityChip, PasswordToggle, PrimaryButton, TextField } from '../../components/ui'
-import { isStrongPassword, useStore } from '../../lib/store'
+import { BackButton, Heading, IdentityChip } from '../../components/ui'
+import { PrimaryButton } from '../../components/Button/Button'
+import TextField, { FieldError, PasswordToggle } from '../../components/TextField/TextField'
+import { useStore } from '../../context/StoreContext'
+import { isStrongPassword } from '../../utils/validation'
 
-const Card = ({ children, onSubmit }: { children: React.ReactNode; onSubmit?: (e: FormEvent) => void }) => (
+const Card = ({ children, onSubmit }: { children: ReactNode; onSubmit: (e: FormEvent) => void }) => (
   <AuthLayout>
     <AuthCard>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 p-12 max-sm:p-6">
@@ -24,7 +27,7 @@ export function ExistingPassword() {
   const email = useEmail()
   const navigate = useNavigate()
   const { checkPassword, signIn } = useStore()
-  const [pw, setPw] = useState('')
+  const [password, setPassword] = useState('')
   const [shown, setShown] = useState(false)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,11 +35,11 @@ export function ExistingPassword() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!pw) return
+    if (!password) return
     setBusy(true)
     setTimeout(() => {
       setBusy(false)
-      if (!checkPassword(email, pw)) return setError(true)
+      if (!checkPassword(email, password)) return setError(true)
       signIn(email, 'email')
       navigate('/dashboard/bookings')
     }, 450)
@@ -54,10 +57,10 @@ export function ExistingPassword() {
           autoFocus
           aria-label="Password"
           placeholder="Enter your password"
-          value={pw}
+          value={password}
           error={error}
           onChange={(e) => {
-            setPw(e.target.value)
+            setPassword(e.target.value)
             setError(false)
           }}
           right={<PasswordToggle shown={shown} onToggle={() => setShown((s) => !s)} />}
@@ -73,7 +76,7 @@ export function ExistingPassword() {
           </button>
         </div>
       </div>
-      <PrimaryButton type="submit" disabled={!pw} loading={busy}>
+      <PrimaryButton type="submit" disabled={!password} loading={busy}>
         Log In
       </PrimaryButton>
     </Card>
@@ -85,7 +88,7 @@ export function CreatePassword() {
   const email = useEmail()
   const navigate = useNavigate()
   const { createAccount, signIn } = useStore()
-  const [pw, setPw] = useState('')
+  const [password, setPassword] = useState('')
   const [shown, setShown] = useState(false)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -93,11 +96,11 @@ export function CreatePassword() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!pw) return
-    if (!isStrongPassword(pw)) return setError(true)
+    if (!password) return
+    if (!isStrongPassword(password)) return setError(true)
     setBusy(true)
     setTimeout(() => {
-      createAccount(email, pw)
+      createAccount(email, password)
       signIn(email, 'email')
       navigate('/onboarding/profile')
     }, 450)
@@ -115,10 +118,10 @@ export function CreatePassword() {
           autoFocus
           aria-label="Create a password"
           placeholder="Create a password"
-          value={pw}
+          value={password}
           error={error}
           onChange={(e) => {
-            setPw(e.target.value)
+            setPassword(e.target.value)
             setError(false)
           }}
           right={<PasswordToggle shown={shown} onToggle={() => setShown((s) => !s)} />}
@@ -129,7 +132,7 @@ export function CreatePassword() {
           <p className="font-inter text-xs leading-[15px] text-placeholder">Use 8+ characters with a mix of letters, numbers &amp; symbols.</p>
         )}
       </div>
-      <PrimaryButton type="submit" disabled={!pw || error} loading={busy}>
+      <PrimaryButton type="submit" disabled={!password || error} loading={busy}>
         Create Account
       </PrimaryButton>
     </Card>
@@ -145,8 +148,11 @@ export function ResetPassword() {
   const [resent, setResent] = useState(false)
   if (!email) return <Navigate to="/signin" replace />
 
-  const send = (e?: FormEvent) => {
-    e?.preventDefault()
+  const backToLogin = () => navigate('/signin/password', { state: { email } })
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (sent) return backToLogin()
     setBusy(true)
     setTimeout(() => {
       setBusy(false)
@@ -155,8 +161,8 @@ export function ResetPassword() {
   }
 
   return (
-    <Card onSubmit={sent ? (e) => (e.preventDefault(), navigate('/signin/password', { state: { email } })) : send}>
-      <BackButton onClick={() => (sent ? setSent(false) : navigate('/signin/password', { state: { email } }))} />
+    <Card onSubmit={submit}>
+      <BackButton onClick={() => (sent ? setSent(false) : backToLogin())} />
       <IdentityChip value={email} onEdit={() => navigate(`/signin?email=${encodeURIComponent(email)}`)} />
       {sent ? (
         <>

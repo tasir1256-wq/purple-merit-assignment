@@ -1,20 +1,20 @@
-import { createContext, useContext, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { List, VideoCamera } from '@phosphor-icons/react'
 import Sidebar from '../../components/Sidebar'
 import DemoPanel from '../../components/DemoPanel'
-import { CloseX, ToastProvider, useToast } from '../../components/overlays'
-import { Btn, LetterAvatar, cx } from '../../components/ui'
-import { useStore } from '../../lib/store'
-import type { CallPhase } from '../../lib/calls'
+import ToastProvider from '../../components/Toast/ToastProvider'
+import { useToast } from '../../context/ToastContext'
+import Button from '../../components/Button/Button'
+import { CloseButton, LetterAvatar } from '../../components/ui'
+import { cx } from '../../utils/cx'
+import { useStore } from '../../context/StoreContext'
+import { CallPhaseContext } from '../../context/CallPhaseContext'
+import type { CallPhase } from '../../types/calls'
 import BookingsIntro from './BookingsIntro'
 import Calls from './Calls'
 import Availability from './Availability'
 import Placeholder from './Placeholder'
-
-type PhaseCtx = { phase: CallPhase; setPhase: (p: CallPhase) => void }
-const Phase = createContext<PhaseCtx>({ phase: 'later', setPhase: () => {} })
-export const useCallPhase = () => useContext(Phase)
 
 function Bookings() {
   const { state } = useStore()
@@ -44,13 +44,19 @@ function CallNotification({ phase, onDismiss }: { phase: CallPhase; onDismiss: (
           </span>
           <span className="text-xs leading-4 text-muted">Kabir Singh · Video · 30 min</span>
         </div>
-        <CloseX onClick={onDismiss} size={13} />
+        <CloseButton onClick={onDismiss} size={13} />
       </div>
       <div className="flex gap-2">
-        <Btn className="flex-1" onClick={() => (live ? onDismiss() : (onDismiss(), toast({ text: 'We’ll remind you again in 5 min', tone: 'dark' })))}>
+        <Button
+          className="flex-1"
+          onClick={() => {
+            onDismiss()
+            if (!live) toast({ text: 'We’ll remind you again in 5 min', tone: 'dark' })
+          }}
+        >
           {live ? 'Dismiss' : 'Remind me in 5 min'}
-        </Btn>
-        <Btn
+        </Button>
+        <Button
           variant={live ? 'danger' : 'primary'}
           className={cx('flex-1', live && 'bg-[#d94848]')}
           onClick={() => {
@@ -60,7 +66,7 @@ function CallNotification({ phase, onDismiss }: { phase: CallPhase; onDismiss: (
           }}
         >
           <VideoCamera size={14} /> {live ? 'Join now' : 'Open lobby'}
-        </Btn>
+        </Button>
       </div>
     </div>
   )
@@ -68,18 +74,18 @@ function CallNotification({ phase, onDismiss }: { phase: CallPhase; onDismiss: (
 
 export default function Dashboard() {
   const { state } = useStore()
-  const [phase, setPhaseRaw] = useState<CallPhase>('later')
-  const [notify, setNotify] = useState(false)
+  const [phase, setCurrentPhase] = useState<CallPhase>('later')
+  const [showNotification, setShowNotification] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   if (!state.session) return <Navigate to="/signin" replace />
 
-  const setPhase = (p: CallPhase) => {
-    setPhaseRaw(p)
-    setNotify(p !== 'later')
+  const setPhase = (next: CallPhase) => {
+    setCurrentPhase(next)
+    setShowNotification(next !== 'later')
   }
 
   return (
-    <Phase.Provider value={{ phase, setPhase }}>
+    <CallPhaseContext.Provider value={{ phase, setPhase }}>
       <ToastProvider>
         <div className="flex min-h-screen bg-white">
           <div className="sticky top-0 h-screen max-lg:hidden">
@@ -109,7 +115,7 @@ export default function Dashboard() {
             </Routes>
           </div>
         </div>
-        {notify && <CallNotification phase={phase} onDismiss={() => setNotify(false)} />}
+        {showNotification && <CallNotification phase={phase} onDismiss={() => setShowNotification(false)} />}
         <DemoPanel className="left-4 lg:left-[282px]">
           <div className="mt-3 border-t border-white/10 pt-3">
             <span className="mb-1.5 block text-[11px] font-semibold tracking-[0.06em] text-white">KABIR’S CALL (TODAY 4:00 PM)</span>
@@ -120,19 +126,19 @@ export default function Dashboard() {
                   ['soon', '10 min before'],
                   ['live', 'Started'],
                 ] as const
-              ).map(([p, l]) => (
+              ).map(([value, label]) => (
                 <button
-                  key={p}
-                  onClick={() => setPhase(p)}
-                  className={cx('flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold', phase === p ? 'bg-white text-ink' : 'bg-white/10 text-white hover:bg-white/20')}
+                  key={value}
+                  onClick={() => setPhase(value)}
+                  className={cx('flex-1 rounded-md px-2 py-1.5 text-[11px] font-semibold', phase === value ? 'bg-white text-ink' : 'bg-white/10 text-white hover:bg-white/20')}
                 >
-                  {l}
+                  {label}
                 </button>
               ))}
             </div>
           </div>
         </DemoPanel>
       </ToastProvider>
-    </Phase.Provider>
+    </CallPhaseContext.Provider>
   )
 }

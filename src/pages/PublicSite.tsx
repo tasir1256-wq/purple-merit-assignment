@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom'
 import MiniSite from './onboarding/MiniSite'
-import { DEFAULT_THEME, useStore } from '../lib/store'
+import { DEFAULT_THEME, useStore } from '../context/StoreContext'
 
 /** The creator's public page, opened from "Open" on the booking-link pill. */
 export default function PublicSite() {

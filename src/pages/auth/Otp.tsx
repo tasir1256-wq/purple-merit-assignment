@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout, { AuthCard } from './AuthLayout'
-import { BackButton, FieldError, Heading, PrimaryButton, cx } from '../../components/ui'
-import { useStore } from '../../lib/store'
+import { BackButton, Heading } from '../../components/ui'
+import { PrimaryButton } from '../../components/Button/Button'
+import { FieldError } from '../../components/TextField/TextField'
+import { cx } from '../../utils/cx'
+import { useStore } from '../../context/StoreContext'
 
-export const DEMO_OTP = '123456'
+const DEMO_OTP = '123456'
 
 /** 3e — OTP Verification: empty / filled / incorrect code */
 export default function Otp() {
   const { state } = useLocation() as { state: { phone?: string } | null }
   const phone = state?.phone
   const navigate = useNavigate()
-  const { signIn } = useStore()
+  const { signIn, hasProfile } = useStore()
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -29,29 +32,30 @@ export default function Otp() {
   const code = digits.join('')
   const complete = code.length === 6
 
-  const setAt = (i: number, v: string) => {
+  const setDigit = (index: number, digit: string) => {
     setError(false)
-    setDigits((d) => d.map((x, k) => (k === i ? v : x)))
+    setDigits((current) => current.map((d, i) => (i === index ? digit : d)))
+  }
+
+  // spreads a pasted (or autofilled) code across the boxes starting at `from`
+  const fill = (text: string, from = 0) => {
+    const chars = text.replace(/\D/g, '').slice(0, 6 - from).split('')
+    setError(false)
+    setDigits((current) => current.map((d, i) => (i >= from && i - from < chars.length ? chars[i - from]! : d)))
+    refs.current[Math.min(from + chars.length, 5)]?.focus()
   }
 
   const onChange = (i: number, raw: string) => {
-    const v = raw.replace(/\D/g, '')
-    if (!v) return setAt(i, '')
-    if (v.length > 1) return fill(v, i)
-    setAt(i, v)
+    const value = raw.replace(/\D/g, '')
+    if (!value) return setDigit(i, '')
+    if (value.length > 1) return fill(value, i)
+    setDigit(i, value)
     if (i < 5) refs.current[i + 1]?.focus()
-  }
-
-  const fill = (v: string, from = 0) => {
-    const chars = v.replace(/\D/g, '').slice(0, 6 - from).split('')
-    setError(false)
-    setDigits((d) => d.map((x, k) => (k >= from && k - from < chars.length ? chars[k - from] : x)))
-    refs.current[Math.min(from + chars.length, 5)]?.focus()
   }
 
   const onKey = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && !digits[i] && i > 0) {
-      setAt(i - 1, '')
+      setDigit(i - 1, '')
       refs.current[i - 1]?.focus()
     }
     if (e.key === 'ArrowLeft' && i > 0) refs.current[i - 1]?.focus()
@@ -66,7 +70,7 @@ export default function Otp() {
       setBusy(false)
       if (code !== DEMO_OTP) return setError(true)
       signIn(phone, 'phone')
-      navigate('/onboarding/profile')
+      navigate(hasProfile(phone) ? '/dashboard/bookings' : '/onboarding/profile')
     }, 450)
   }
 
@@ -76,7 +80,13 @@ export default function Otp() {
         <form onSubmit={submit} noValidate className="flex flex-col gap-6 p-12 max-sm:p-6">
           <BackButton onClick={() => navigate('/signin?mode=phone')} />
           <Heading title="Enter verification code" sub={`We sent a 6-digit code to ${phone}.`} />
-          <div className="flex justify-between gap-2" onPaste={(e: ClipboardEvent) => (e.preventDefault(), fill(e.clipboardData.getData('text')))}>
+          <div
+            className="flex justify-between gap-2"
+            onPaste={(e: ClipboardEvent) => {
+              e.preventDefault()
+              fill(e.clipboardData.getData('text'))
+            }}
+          >
             {digits.map((d, i) => (
               <input
                 key={i}

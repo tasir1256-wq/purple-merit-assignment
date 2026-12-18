@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Flask, X } from '@phosphor-icons/react'
-import { cx } from './ui'
+import { cx } from '../utils/cx'
 
 /**
  * Not part of the Figma file — a small reviewer aid so every designed state can be reached
  * without a backend (demo credentials + a fake clock for the upcoming call).
  */
-export default function DemoPanel({ children, className = 'left-4' }: { children?: React.ReactNode; className?: string }) {
+export default function DemoPanel({ children, className = 'left-4' }: { children?: ReactNode; className?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <div className={cx('fixed bottom-4 z-[80] font-geist', className)}>
@@ -35,7 +35,7 @@ export default function DemoPanel({ children, className = 'left-4' }: { children
       ) : (
         <button
           onClick={() => setOpen(true)}
-          className={cx('flex items-center gap-1.5 rounded-full bg-ink/90 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg hover:bg-ink')}
+          className="flex items-center gap-1.5 rounded-full bg-ink/90 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg hover:bg-ink"
         >
           <Flask size={13} /> Demo
         </button>

@@ -71,6 +71,17 @@ textarea::placeholder {
   opacity: 1;
 }
 
+/* Keep the browser's autofill highlight from tinting fields. The background change is
+   delayed rather than covered with an inset shadow, so inputs that draw their own
+   shadow border (the OTP boxes) keep it. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  transition: background-color 9999s ease-out 0s;
+}
+
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

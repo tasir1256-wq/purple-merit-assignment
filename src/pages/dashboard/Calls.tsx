@@ -10,14 +10,20 @@ import {
   VideoCamera,
   Wallet,
 } from '@phosphor-icons/react'
-import { Btn, LetterAvatar, cx } from '../../components/ui'
-import { CloseX, Modal, useClickOutside, useToast } from '../../components/overlays'
-import { REQUESTS, UPCOMING, inr, kindLabel, type CallRequest, type UpcomingCall } from '../../lib/calls'
-import { useCallPhase } from './Dashboard'
+import Button from '../../components/Button/Button'
+import Modal from '../../components/Modal/Modal'
+import { CloseButton, LetterAvatar } from '../../components/ui'
+import { useCallPhase } from '../../context/CallPhaseContext'
+import { useToast } from '../../context/ToastContext'
+import { REQUESTS, UPCOMING } from '../../data/calls'
+import { useClickOutside } from '../../hooks/useClickOutside'
+import type { CallKind, CallRequest, UpcomingCall } from '../../types/calls'
+import { cx } from '../../utils/cx'
+import { inr, kindLabel } from '../../utils/format'
 import statIcon from '../../assets/stat-icon.svg'
 import trendIcon from '../../assets/trend-icon.svg'
 
-const KindIcon = ({ kind, size = 12, className }: { kind: 'video' | 'voice'; size?: number; className?: string }) =>
+const KindIcon = ({ kind, size = 12, className }: { kind: CallKind; size?: number; className?: string }) =>
   kind === 'video' ? <VideoCamera size={size} className={className} /> : <Phone size={size} className={className} />
 
 const SectionHead = ({ title, count, note }: { title: string; count: number; note?: string }) => (
@@ -55,38 +61,38 @@ function Stats() {
   )
 }
 
-function RequestCard({ r, onDetails, onDecline, onAccept }: { r: CallRequest; onDetails: () => void; onDecline: () => void; onAccept: () => void }) {
+function RequestCard({ request, onDetails, onDecline, onAccept }: { request: CallRequest; onDetails: () => void; onDecline: () => void; onAccept: () => void }) {
   return (
     <article className="anim-fade flex flex-col gap-3.5 rounded-[14px] p-5 shadow-[inset_0_0_0_1px_var(--color-line)]">
       <div className="flex items-start gap-3.5">
         <div className="flex min-w-0 flex-1 gap-2">
-          <img src={r.avatar} alt="" className="size-6 shrink-0 rounded-full" />
+          <img src={request.avatar} alt="" className="size-6 shrink-0 rounded-full" />
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[15px] leading-5 font-semibold text-ink">{r.name}</span>
+              <span className="text-[15px] leading-5 font-semibold text-ink">{request.name}</span>
               <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] leading-[14px] font-medium text-text">
-                <KindIcon kind={r.kind} /> {kindLabel(r.kind)} · {r.minutes} min
+                <KindIcon kind={request.kind} /> {kindLabel(request.kind)} · {request.minutes} min
               </span>
             </div>
             <span className="text-[13px] leading-[17px] text-muted">
-              {r.handle} · {r.note}
+              {request.handle} · {request.note}
             </span>
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="text-[15px] leading-5 font-semibold text-ink">{inr(r.price)}</span>
+          <span className="text-[15px] leading-5 font-semibold text-ink">{inr(request.price)}</span>
           <span className="flex items-center gap-1.5 rounded-full bg-warn-bg px-2.5 py-1 text-[11px] leading-[14px] font-medium text-warn">
-            <Clock size={11} /> Respond in {r.respondIn}
+            <Clock size={11} /> Respond in {request.respondIn}
           </span>
         </div>
       </div>
       <div className="flex flex-col items-start gap-2">
         <span className="flex items-center gap-1.5 text-[13px] leading-[17px] font-medium text-text">
-          <CalendarBlank size={14} className="text-muted" /> {r.when}
+          <CalendarBlank size={14} className="text-muted" /> {request.when}
         </span>
-        {r.conflict && (
+        {request.conflict && (
           <span className="flex items-center gap-1.5 rounded-md bg-subtle px-2 py-1 text-[11px] leading-[14px] font-medium text-text">
-            <Clock size={11} /> {r.conflict}
+            <Clock size={11} /> {request.conflict}
           </span>
         )}
       </div>
@@ -95,10 +101,10 @@ function RequestCard({ r, onDetails, onDecline, onAccept }: { r: CallRequest; on
           View details <CaretRight size={12} />
         </button>
         <span className="flex-1" />
-        <Btn onClick={onDecline}>Decline</Btn>
-        <Btn variant="primary" onClick={onAccept}>
+        <Button onClick={onDecline}>Decline</Button>
+        <Button variant="primary" onClick={onAccept}>
           Accept
-        </Btn>
+        </Button>
       </div>
     </article>
   )
@@ -134,24 +140,24 @@ function MoreMenu({ onCancelAll }: { onCancelAll: () => void }) {
   )
 }
 
-function UpcomingRow({ c, onDetails, onCancelAll }: { c: UpcomingCall; onDetails: () => void; onCancelAll: () => void }) {
+function UpcomingRow({ call, onDetails, onCancelAll }: { call: UpcomingCall; onDetails: () => void; onCancelAll: () => void }) {
   const { phase } = useCallPhase()
   const toast = useToast()
-  const isNext = c.today
+  const isNext = call.today
   return (
     <div className="flex items-center gap-4 px-5 py-4">
       <div className={cx('flex size-[54px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-[10px]', isNext ? 'bg-ink' : 'bg-subtle')}>
-        <span className={cx('text-[10px] leading-[13px] font-semibold tracking-[0.5px]', isNext ? 'text-dark-text' : 'text-faint')}>{c.dayLabel}</span>
-        <span className={cx('text-lg leading-[23px] font-semibold', isNext ? 'text-white' : 'text-ink')}>{c.date}</span>
+        <span className={cx('text-[10px] leading-[13px] font-semibold tracking-[0.5px]', isNext ? 'text-dark-text' : 'text-faint')}>{call.dayLabel}</span>
+        <span className={cx('text-lg leading-[23px] font-semibold', isNext ? 'text-white' : 'text-ink')}>{call.date}</span>
       </div>
       <div className="flex min-w-0 flex-1 gap-2">
-        <img src={c.avatar} alt="" className="size-6 shrink-0 rounded-full" />
+        <img src={call.avatar} alt="" className="size-6 shrink-0 rounded-full" />
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-sm leading-[18px] font-semibold text-ink">{c.name}</span>
+          <span className="text-sm leading-[18px] font-semibold text-ink">{call.name}</span>
           <span className="flex items-center gap-2 text-[13px] leading-[17px] text-muted">
-            <KindIcon kind={c.kind} size={13} />
+            <KindIcon kind={call.kind} size={13} />
             <span className="truncate">
-              {c.time} · {kindLabel(c.kind)} · {c.minutes} min · {inr(c.price)}
+              {call.time} · {kindLabel(call.kind)} · {call.minutes} min · {inr(call.price)}
             </span>
           </span>
         </div>
@@ -166,9 +172,9 @@ function UpcomingRow({ c, onDetails, onCancelAll }: { c: UpcomingCall; onDetails
           <span className="flex items-center gap-1.5 rounded-full bg-[#eafaf0] px-2.5 py-1.5 text-xs leading-4 font-medium text-success">
             <Clock size={12} /> Starts in 8 min
           </span>
-          <Btn variant="primary" onClick={() => toast({ text: 'Opening lobby — check your camera and mic', tone: 'dark' })}>
+          <Button variant="primary" onClick={() => toast({ text: 'Opening lobby — check your camera and mic', tone: 'dark' })}>
             <VideoCamera size={14} /> Join
-          </Btn>
+          </Button>
         </>
       )}
       {isNext && phase === 'live' && (
@@ -176,12 +182,12 @@ function UpcomingRow({ c, onDetails, onCancelAll }: { c: UpcomingCall; onDetails
           <span className="flex items-center gap-1.5 rounded-full bg-[#ffebeb] px-2.5 py-1.5 text-xs leading-4 font-medium text-[#be2828]">
             <span className="size-1.5 rounded-full bg-[#d94848]" /> Live
           </span>
-          <Btn variant="danger" className="bg-[#d94848]" onClick={() => toast({ text: 'Joining call with Kabir…', tone: 'dark' })}>
+          <Button variant="danger" className="bg-[#d94848]" onClick={() => toast({ text: 'Joining call with Kabir…', tone: 'dark' })}>
             <VideoCamera size={14} /> Join now
-          </Btn>
+          </Button>
         </>
       )}
-      {!isNext && <Btn onClick={onDetails}>Details</Btn>}
+      {!isNext && <Button onClick={onDetails}>Details</Button>}
       <MoreMenu onCancelAll={onCancelAll} />
     </div>
   )
@@ -232,60 +238,60 @@ function NextCallCard() {
 }
 
 /** C23 — View details · Fan request (Side panel) */
-function RequestPanel({ r, onClose, onDecline, onAccept }: { r: CallRequest; onClose: () => void; onDecline: () => void; onAccept: () => void }) {
+function RequestPanel({ request, onClose, onDecline, onAccept }: { request: CallRequest; onClose: () => void; onDecline: () => void; onAccept: () => void }) {
   return (
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${r.name}'s request`}>
+    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`${request.name}'s request`}>
       <div className="anim-fade absolute inset-0 bg-ink/45" onClick={onClose} />
       <aside className="anim-slide absolute inset-y-0 right-0 flex w-[500px] max-w-full flex-col rounded-l-2xl bg-white shadow-[-8px_0_32px_rgba(0,0,0,0.16)]">
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-7">
           <div className="flex gap-3.5">
-            <LetterAvatar letter={r.first[0]!} size={52} />
+            <LetterAvatar letter={request.first[0]!} size={52} />
             <div className="flex flex-1 flex-col gap-1">
-              <span className="text-[19px] leading-[25px] font-semibold text-ink">{r.name}</span>
+              <span className="text-[19px] leading-[25px] font-semibold text-ink">{request.name}</span>
               <span className="text-[13px] leading-[17px] text-muted">
-                {r.handle} · Fan since {r.fanSince}
+                {request.handle} · Fan since {request.fanSince}
               </span>
               <div className="mt-0.5 flex gap-1.5">
-                <span className="rounded-full bg-subtle px-2.5 py-1 text-[11px] leading-[14px] font-medium text-text">{r.firstTime ? 'First-time booking' : r.note}</span>
+                <span className="rounded-full bg-subtle px-2.5 py-1 text-[11px] leading-[14px] font-medium text-text">{request.firstTime ? 'First-time booking' : request.note}</span>
                 <span className="flex items-center gap-1.5 rounded-full bg-warn-bg px-2.5 py-1 text-[11px] leading-[14px] font-medium text-warn">
-                  <Clock size={11} /> Respond in {r.respondIn}
+                  <Clock size={11} /> Respond in {request.respondIn}
                 </span>
               </div>
             </div>
-            <CloseX onClick={onClose} size={16} />
+            <CloseButton onClick={onClose} size={16} />
           </div>
           <div className="h-px bg-line" />
           {[
-            { icon: <KindIcon kind={r.kind} size={16} />, label: 'Call', value: `${kindLabel(r.kind)} call · ${r.minutes} min` },
-            { icon: <CalendarBlank size={16} />, label: 'When', value: `${r.when} IST`, sub: r.conflict?.replace(' · ', ' — ') },
+            { icon: <KindIcon kind={request.kind} size={16} />, label: 'Call', value: `${kindLabel(request.kind)} call · ${request.minutes} min` },
+            { icon: <CalendarBlank size={16} />, label: 'When', value: `${request.when} IST`, sub: request.conflict?.replace(' · ', ' — ') },
             {
               icon: <Wallet size={16} />,
               label: 'Payment',
-              value: `${inr(r.price)} paid`,
-              sub: `Held safely until you accept. Refunded to ${r.first} automatically if you decline.`,
+              value: `${inr(request.price)} paid`,
+              sub: `Held safely until you accept. Refunded to ${request.first} automatically if you decline.`,
             },
-          ].map((d) => (
-            <div key={d.label} className="flex gap-3">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-subtle text-text">{d.icon}</span>
+          ].map((detail) => (
+            <div key={detail.label} className="flex gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-subtle text-text">{detail.icon}</span>
               <div className="flex flex-col gap-0.5">
-                <span className="text-xs leading-4 text-muted">{d.label}</span>
-                <span className="text-sm leading-[18px] font-semibold text-ink">{d.value}</span>
-                {d.sub && <span className="text-xs leading-[17px] text-faint">{d.sub}</span>}
+                <span className="text-xs leading-4 text-muted">{detail.label}</span>
+                <span className="text-sm leading-[18px] font-semibold text-ink">{detail.value}</span>
+                {detail.sub && <span className="text-xs leading-[17px] text-faint">{detail.sub}</span>}
               </div>
             </div>
           ))}
           <div className="flex flex-col gap-1.5 rounded-xl bg-subtle px-4 py-3.5">
-            <span className="text-xs leading-4 font-semibold text-muted">Message from {r.first}</span>
-            <p className="text-sm leading-[21px] text-text">{r.message}</p>
+            <span className="text-xs leading-4 font-semibold text-muted">Message from {request.first}</span>
+            <p className="text-sm leading-[21px] text-text">{request.message}</p>
           </div>
         </div>
         <div className="flex justify-end gap-2.5 px-7 pt-[17px] pb-7 shadow-[inset_0_1px_0_var(--color-line)]">
-          <Btn size="md" variant="danger-outline" className="text-[#d94848] shadow-[inset_0_0_0_1px_#d94848]" onClick={onDecline}>
+          <Button size="md" variant="danger-outline" className="text-[#d94848] shadow-[inset_0_0_0_1px_#d94848]" onClick={onDecline}>
             Decline
-          </Btn>
-          <Btn size="md" variant="primary" onClick={onAccept}>
+          </Button>
+          <Button size="md" variant="primary" onClick={onAccept}>
             Accept
-          </Btn>
+          </Button>
         </div>
       </aside>
     </div>
@@ -295,9 +301,9 @@ function RequestPanel({ r, onClose, onDecline, onAccept }: { r: CallRequest; onC
 const REASONS = ['I’m not available then', 'Not something I offer', 'Fully booked this week', 'Other']
 
 /** C36 — Decline · Fan (Modal) */
-function DeclineModal({ r, onClose, onConfirm }: { r: CallRequest; onClose: () => void; onConfirm: () => void }) {
+function DeclineModal({ request, onClose, onConfirm }: { request: CallRequest; onClose: () => void; onConfirm: () => void }) {
   const [reason, setReason] = useState(REASONS[0])
-  const [msg, setMsg] = useState('')
+  const [message, setMessage] = useState('')
   const [sendLink, setSendLink] = useState(true)
   return (
     <Modal onClose={onClose} labelledBy="decline-title">
@@ -305,51 +311,51 @@ function DeclineModal({ r, onClose, onConfirm }: { r: CallRequest; onClose: () =
         <div className="flex items-start gap-3">
           <div className="flex flex-1 flex-col gap-[3px]">
             <h2 id="decline-title" className="text-[19px] leading-[25px] font-semibold text-ink">
-              Decline {r.first}’s request?
+              Decline {request.first}’s request?
             </h2>
             <span className="text-[13px] leading-[17px] text-muted">
-              {r.whenShort} · {kindLabel(r.kind)} · {r.minutes} min · {inr(r.price)}
+              {request.whenShort} · {kindLabel(request.kind)} · {request.minutes} min · {inr(request.price)}
             </span>
           </div>
           <span className="pt-3">
-            <CloseX onClick={onClose} />
+            <CloseButton onClick={onClose} />
           </span>
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[13px] leading-[17px] font-semibold text-text">Reason</span>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Reason">
-            {REASONS.map((x) => (
+            {REASONS.map((option) => (
               <button
-                key={x}
+                key={option}
                 role="radio"
-                aria-checked={reason === x}
-                onClick={() => setReason(x)}
+                aria-checked={reason === option}
+                onClick={() => setReason(option)}
                 className={cx(
                   'h-[33px] rounded-full px-3 text-[13px] leading-[17px] font-medium transition-colors',
-                  reason === x ? 'bg-ink text-white' : 'bg-white text-text shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-subtle',
+                  reason === option ? 'bg-ink text-white' : 'bg-white text-text shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-subtle',
                 )}
               >
-                {x}
+                {option}
               </button>
             ))}
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="decline-msg" className="text-[13px] leading-[17px] font-semibold text-text">
-            Message for {r.first} <span className="font-normal text-faint">(optional)</span>
+          <label htmlFor="decline-message" className="text-[13px] leading-[17px] font-semibold text-text">
+            Message for {request.first} <span className="font-normal text-faint">(optional)</span>
           </label>
-          <span className="text-xs leading-[17px] text-muted">{r.first} will see this. A short note on why helps.</span>
+          <span className="text-xs leading-[17px] text-muted">{request.first} will see this. A short note on why helps.</span>
           <div className="mt-1 flex flex-col rounded-[10px] px-4 pt-3.5 pb-2.5 shadow-[inset_0_0_0_1px_var(--color-line)] focus-within:shadow-[inset_0_0_0_1.5px_var(--color-ink)]">
             <textarea
-              id="decline-msg"
+              id="decline-message"
               rows={2}
               maxLength={300}
-              value={msg}
-              onChange={(e) => setMsg(e.target.value)}
-              placeholder={`e.g. “So sorry ${r.first}, I’m travelling that day — would love to chat another time!”`}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={`e.g. “So sorry ${request.first}, I’m travelling that day — would love to chat another time!”`}
               className="resize-none bg-transparent text-sm leading-[21px] text-ink outline-none placeholder:text-[#a09fa8]"
             />
-            <span className="self-end text-[11px] leading-[14px] text-faint">{msg.length} / 300</span>
+            <span className="self-end text-[11px] leading-[14px] text-faint">{message.length} / 300</span>
           </div>
         </div>
         <label className="flex cursor-pointer gap-2.5">
@@ -358,21 +364,21 @@ function DeclineModal({ r, onClose, onConfirm }: { r: CallRequest; onClose: () =
             {sendLink && <Check size={12} weight="bold" />}
           </span>
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm leading-[18px] font-medium text-ink">Send my booking link so {r.first} can pick another time</span>
+            <span className="text-sm leading-[18px] font-medium text-ink">Send my booking link so {request.first} can pick another time</span>
             <span className="text-xs leading-4 text-muted">They’ll see your open times for the next 30 days.</span>
           </span>
         </label>
         <div className="flex items-center gap-2.5 rounded-[10px] bg-subtle px-3 py-2.5 text-xs leading-[17px] text-text">
           <Wallet size={14} className="shrink-0" />
-          {r.first} gets {r.firstTime ? 'her' : 'their'} {inr(r.price)} back automatically. The slot opens up for others.
+          {request.first} gets {request.firstTime ? 'her' : 'their'} {inr(request.price)} back automatically. The slot opens up for others.
         </div>
         <div className="flex justify-end gap-2.5">
-          <Btn size="md" className="h-[42px]" onClick={onClose}>
+          <Button size="md" className="h-[42px]" onClick={onClose}>
             Cancel
-          </Btn>
-          <Btn size="md" variant="danger" className="bg-[#d94848] hover:bg-[#c93c3c]" onClick={onConfirm}>
+          </Button>
+          <Button size="md" variant="danger" className="bg-[#d94848] hover:bg-[#c93c3c]" onClick={onConfirm}>
             Decline request
-          </Btn>
+          </Button>
         </div>
       </div>
     </Modal>
@@ -385,53 +391,60 @@ export default function Calls() {
   const toast = useToast()
   const [requests, setRequests] = useState(REQUESTS)
   const [upcoming, setUpcoming] = useState(UPCOMING)
-  const [panel, setPanel] = useState<CallRequest | null>(null)
+  const [viewing, setViewing] = useState<CallRequest | null>(null)
   const [declining, setDeclining] = useState<CallRequest | null>(null)
 
-  const accept = (r: CallRequest) => {
-    setPanel(null)
-    setRequests((rs) => rs.filter((x) => x.id !== r.id))
-    const [day, date] = r.when.split(',')
-    setUpcoming((u) => [
-      ...u,
+  const removeRequest = (id: string) => setRequests((current) => current.filter((request) => request.id !== id))
+  // put an undone request back in its original position
+  const restoreRequest = (id: string) => setRequests((current) => REQUESTS.filter((request) => request.id === id || current.some((shown) => shown.id === request.id)))
+
+  const accept = (request: CallRequest) => {
+    setViewing(null)
+    removeRequest(request.id)
+    const [day, date] = request.when.split(',')
+    setUpcoming((current) => [
+      ...current,
       {
-        id: r.id,
-        name: r.name,
-        avatar: r.avatar,
-        kind: r.kind,
-        minutes: r.minutes,
+        id: request.id,
+        name: request.name,
+        avatar: request.avatar,
+        kind: request.kind,
+        minutes: request.minutes,
         dayLabel: day!.toUpperCase(),
         date: Number(date!.match(/\d+/)![0]),
-        time: r.when.split('·')[1]!.trim(),
-        price: r.price,
+        time: request.when.split('·')[1]!.trim(),
+        price: request.price,
       },
     ])
     toast({
-      text: `Request accepted · ${r.first} is booked`,
+      text: `Request accepted · ${request.first} is booked`,
       action: {
         label: 'Undo',
         onClick: () => {
-          setUpcoming((u) => u.filter((x) => x.id !== r.id))
-          setRequests((rs) => REQUESTS.filter((x) => x.id === r.id || rs.some((y) => y.id === x.id)))
+          setUpcoming((current) => current.filter((call) => call.id !== request.id))
+          restoreRequest(request.id)
         },
       },
     })
   }
 
-  const decline = (r: CallRequest) => {
+  const decline = (request: CallRequest) => {
     setDeclining(null)
-    setPanel(null)
-    setRequests((rs) => rs.filter((x) => x.id !== r.id))
+    setViewing(null)
+    removeRequest(request.id)
     toast({
-      text: `Request declined · ${r.first} is refunded ${inr(r.price)}`,
-      action: { label: 'Undo', onClick: () => setRequests((rs) => REQUESTS.filter((x) => x.id === r.id || rs.some((y) => y.id === x.id))) },
+      text: `Request declined · ${request.first} is refunded ${inr(request.price)}`,
+      action: { label: 'Undo', onClick: () => restoreRequest(request.id) },
     })
   }
 
   const cancelAll = () => {
-    const prev = upcoming
+    const cancelled = upcoming
     setUpcoming([])
-    toast({ text: `${prev.length} upcoming call${prev.length === 1 ? '' : 's'} cancelled · Everyone is refunded`, action: { label: 'Undo', onClick: () => setUpcoming(prev) } })
+    toast({
+      text: `${cancelled.length} upcoming call${cancelled.length === 1 ? '' : 's'} cancelled · Everyone is refunded`,
+      action: { label: 'Undo', onClick: () => setUpcoming(cancelled) },
+    })
   }
 
   return (
@@ -441,15 +454,15 @@ export default function Calls() {
           <h1 className="text-2xl leading-[31px] font-semibold text-ink">Bookings</h1>
           <p className="text-sm leading-[18px] text-muted">Manage 1:1 call requests from fans and brands, and your upcoming calls.</p>
         </div>
-        <Btn size="md" className="h-[42px]" onClick={() => navigate('/dashboard/bookings/availability')}>
+        <Button size="md" className="h-[42px]" onClick={() => navigate('/dashboard/bookings/availability')}>
           <CalendarBlank size={16} /> Manage availability &amp; Pricing
-        </Btn>
+        </Button>
       </header>
 
       <Stats />
 
       <div className="flex gap-6 max-xl:flex-col">
-        <div className="flex min-w-0 flex-1 flex-col gap-6 xl:max-w-[736px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
           <div className="flex justify-end">
             <button onClick={() => toast({ text: 'Past calls will show up here after your first call', tone: 'dark' })} className="flex items-center gap-1 text-sm leading-[18px] font-medium text-text hover:underline">
               Past calls <CaretRight size={12} />
@@ -463,8 +476,8 @@ export default function Calls() {
                 You’re all caught up — no requests waiting.
               </div>
             )}
-            {requests.map((r) => (
-              <RequestCard key={r.id} r={r} onDetails={() => setPanel(r)} onDecline={() => setDeclining(r)} onAccept={() => accept(r)} />
+            {requests.map((request) => (
+              <RequestCard key={request.id} request={request} onDetails={() => setViewing(request)} onDecline={() => setDeclining(request)} onAccept={() => accept(request)} />
             ))}
           </section>
 
@@ -472,12 +485,12 @@ export default function Calls() {
             <SectionHead title="UPCOMING" count={upcoming.length} />
             <div className="rounded-[14px] shadow-[inset_0_0_0_1px_var(--color-line)]">
               {upcoming.length === 0 && <div className="px-5 py-8 text-center text-[13px] text-muted">No upcoming calls.</div>}
-              {upcoming.map((c, i) => (
-                <div key={c.id} className={cx(i > 0 && 'border-t border-line')}>
+              {upcoming.map((call, i) => (
+                <div key={call.id} className={cx(i > 0 && 'border-t border-line')}>
                   <UpcomingRow
-                    c={c}
+                    call={call}
                     onCancelAll={cancelAll}
-                    onDetails={() => toast({ text: `${c.name} · ${c.dayLabel} ${c.date} · ${c.time}`, tone: 'dark' })}
+                    onDetails={() => toast({ text: `${call.name} · ${call.dayLabel} ${call.date} · ${call.time}`, tone: 'dark' })}
                   />
                 </div>
               ))}
@@ -497,8 +510,8 @@ export default function Calls() {
         </aside>
       </div>
 
-      {panel && <RequestPanel r={panel} onClose={() => setPanel(null)} onDecline={() => setDeclining(panel)} onAccept={() => accept(panel)} />}
-      {declining && <DeclineModal r={declining} onClose={() => setDeclining(null)} onConfirm={() => decline(declining)} />}
+      {viewing && <RequestPanel request={viewing} onClose={() => setViewing(null)} onDecline={() => setDeclining(viewing)} onAccept={() => accept(viewing)} />}
+      {declining && <DeclineModal request={declining} onClose={() => setDeclining(null)} onConfirm={() => decline(declining)} />}
     </div>
   )
 }

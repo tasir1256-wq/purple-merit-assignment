@@ -27,7 +27,7 @@ export const FONT_STACK: Record<string, string> = {
   Urbanist: 'var(--font-urbanist)',
 }
 
-const Ph = ({ size = 22, dark }: { size?: number; dark?: boolean }) => (
+const ImagePlaceholder = ({ size = 22, dark }: { size?: number; dark?: boolean }) => (
   <div className={`grid size-full place-items-center ${dark ? 'bg-[#242429]' : 'bg-[#d0cecb]'}`}>
     <ImageIcon size={size} className="text-text" />
   </div>
@@ -50,7 +50,7 @@ function Grid({ variant, locked }: { variant: 7 | 3 | 5; locked?: boolean }) {
   return (
     <div className="grid h-[340px] grid-cols-[319px_1fr] gap-[2px] overflow-hidden rounded-2xl">
       <div className="relative">
-        <Ph />
+        <ImagePlaceholder />
         {lock}
         {locked && (
           <span className="absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 rounded-[10px] bg-white px-4 py-2.5 text-sm font-semibold text-text">
@@ -61,7 +61,7 @@ function Grid({ variant, locked }: { variant: 7 | 3 | 5; locked?: boolean }) {
       <div className={`grid gap-[2px] ${variant === 3 ? 'grid-rows-2' : 'grid-cols-2 grid-rows-2'}`}>
         {Array.from({ length: variant === 3 ? 2 : 4 }).map((_, i) => (
           <div key={i} className="relative">
-            <Ph size={20} />
+            <ImagePlaceholder size={20} />
             {lock}
             {variant === 7 && i === 3 && (
               <div className="absolute inset-0 grid place-items-center bg-black/60 text-2xl font-semibold text-white">+3</div>
@@ -257,7 +257,7 @@ export default function MiniSite({ color, font, name = 'Maya Chen', handle = 'ma
           <article className="flex flex-col gap-3">
             <Time>6d ago</Time>
             <div className="h-[280px] overflow-hidden rounded-2xl">
-              <Ph />
+              <ImagePlaceholder />
             </div>
             <Caption>Morning routine flatlay</Caption>
           </article>

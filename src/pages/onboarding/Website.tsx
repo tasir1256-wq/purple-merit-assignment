@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { CreditCard, Image as ImageIcon, LinkSimple } from '@phosphor-icons/react'
 import MiniSite, { FONT_STACK } from './MiniSite'
-import { cx } from '../../components/ui'
-import { useStore } from '../../lib/store'
+import { cx } from '../../utils/cx'
+import { useStore } from '../../context/StoreContext'
 
 const COLORS = [
   { name: 'Purple', value: '#592eff' },
@@ -57,62 +57,61 @@ export default function Website() {
               <p className="text-[13px] leading-4 text-muted">Pick a look for your site. You can change this anytime.</p>
               <span className="text-[13px] leading-4 font-medium text-muted">Color</span>
               <div className="flex gap-4" role="radiogroup" aria-label="Site color">
-                {COLORS.map((c) => (
+                {COLORS.map((option) => (
                   <button
-                    key={c.name}
+                    key={option.name}
                     role="radio"
-                    aria-checked={color === c.value}
-                    onClick={() => setColor(c.value)}
+                    aria-checked={color === option.value}
+                    onClick={() => setColor(option.value)}
                     className="flex w-12 flex-col items-center gap-1.5"
                   >
                     <span
                       className={cx(
                         'grid size-12 place-items-center rounded-full transition-shadow',
-                        color === c.value ? 'shadow-[inset_0_0_0_2px_#17171c]' : 'hover:shadow-[inset_0_0_0_2px_var(--color-line)]',
+                        color === option.value ? 'shadow-[inset_0_0_0_2px_#17171c]' : 'hover:shadow-[inset_0_0_0_2px_var(--color-line)]',
                       )}
                     >
-                      <span className="size-9 rounded-full" style={{ background: c.value }} />
+                      <span className="size-9 rounded-full" style={{ background: option.value }} />
                     </span>
-                    <span className="text-[11px] leading-[13px] text-placeholder">{c.name}</span>
+                    <span className="text-[11px] leading-[13px] text-placeholder">{option.name}</span>
                   </button>
                 ))}
               </div>
               <span className="text-[13px] leading-4 font-medium text-muted">Font</span>
               <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Site font">
-                {FONTS.map((f) => (
+                {FONTS.map((option) => (
                   <button
-                    key={f}
+                    key={option}
                     role="radio"
-                    aria-checked={font === f}
-                    onClick={() => setFont(f)}
+                    aria-checked={font === option}
+                    onClick={() => setFont(option)}
                     className={cx(
                       'flex h-[45px] items-center gap-3 rounded-[10px] bg-chip px-3.5 text-left transition-shadow',
-                      font === f ? 'shadow-[inset_0_0_0_1.5px_#17171c]' : 'shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_#c9c6cf]',
+                      font === option ? 'shadow-[inset_0_0_0_1.5px_#17171c]' : 'shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_#c9c6cf]',
                     )}
                   >
-                    <span className="w-[22px] text-lg leading-[22px] text-text" style={{ fontFamily: FONT_STACK[f] }}>
+                    <span className="w-[22px] text-lg leading-[22px] text-text" style={{ fontFamily: FONT_STACK[option] }}>
                       Aa
                     </span>
-                    <span className="text-[13px] leading-4 text-text">{f}</span>
+                    <span className="text-[13px] leading-4 text-text">{option}</span>
                   </button>
                 ))}
               </div>
             </section>
 
             <section className="flex flex-col gap-6 rounded-2xl bg-white p-7 shadow-[0_4px_16px_rgba(0,0,0,0.06),inset_0_0_0_1px_var(--color-line)]">
-              {[
-                [ImageIcon, 'Post exclusive content for your subscribers'],
-                [CreditCard, 'Sell memberships & one-off unlocks'],
-                [LinkSimple, 'Replace every other bio link with this one'],
-              ].map(([Icon, text]) => {
-                const I = Icon as typeof ImageIcon
-                return (
-                  <div key={text as string} className="flex items-center gap-3 text-base leading-[19px] text-muted">
-                    <I size={19} className="shrink-0 text-text" />
-                    {text as string}
-                  </div>
-                )
-              })}
+              {(
+                [
+                  [ImageIcon, 'Post exclusive content for your subscribers'],
+                  [CreditCard, 'Sell memberships & one-off unlocks'],
+                  [LinkSimple, 'Replace every other bio link with this one'],
+                ] as const
+              ).map(([Icon, text]) => (
+                <div key={text} className="flex items-center gap-3 text-base leading-[19px] text-muted">
+                  <Icon size={19} className="shrink-0 text-text" />
+                  {text}
+                </div>
+              ))}
             </section>
           </div>
         </div>
